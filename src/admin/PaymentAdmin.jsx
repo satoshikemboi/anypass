@@ -125,15 +125,25 @@ export default function PaymentAdmin() {
                         </span>
                       </td>
 
-                      {/* PayPay Handle */}
-                      <td className="py-4 px-6 vertical-top">
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: PINK }} />
-                          <span className="font-mono font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded border border-pink-100">
-                            {record.paypayPaymentLink || "N/A"}
-                          </span>
-                        </div>
-                      </td>
+                      {/* PayPay ID / Payment Link */}
+<td className="py-4 px-6 vertical-top">
+  <div className="flex items-center gap-2">
+    <div
+      className="w-2 h-2 rounded-full"
+      style={{ backgroundColor: PINK }}
+    />
+
+    <span className="font-mono font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded border border-pink-100 break-all">
+      {record.paymentMethod === "id"
+        ? record.paypayId || "N/A"
+        : record.paypayPaymentLink || "N/A"}
+    </span>
+  </div>
+
+  <span className="text-xs text-gray-500 ml-4">
+    {record.paymentMethod === "id" ? "PayPay ID" : "Payment Link"}
+  </span>
+</td>
 
                       {/* Ticket Details Sub-List */}
                       <td className="py-4 px-6">
