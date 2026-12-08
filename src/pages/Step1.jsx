@@ -48,10 +48,10 @@ function TicketIcon() {
   );
 }
 
-function CheckIcon() {
+function CheckIcon({ size = 13 }) {
   return (
     <svg
-      width="13" height="13" viewBox="0 0 24 24"
+      width={size} height={size} viewBox="0 0 24 24"
       fill="none" stroke="white" strokeWidth="3.5"
       strokeLinecap="round" strokeLinejoin="round"
       aria-hidden="true"
@@ -76,35 +76,52 @@ function InfoRow({ label, value }) {
   );
 }
 
-/* Clickable, stateful checkbox row — restyled to sit inside a white card,
-   consistent with the ticket/purchase cards above it. */
-function CheckRow({ label, checked, onToggle }) {
+/* Clickable, stateful checkbox card. Carries its own border and
+   bottom margin so it stands out on its own. Shows a 必須 (required)
+   badge until ticked, then fills light pink. */
+function CheckRow({ label, checked, onToggle, required = false }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
       onClick={onToggle}
-      className="flex items-center gap-3 w-full text-left cursor-pointer rounded-lg px-1 py-1 transition-colors hover:bg-black/3 active:bg-black/5"
+      className="flex items-center gap-3 w-full text-left cursor-pointer rounded-xl px-4 py-4 mb-5 border-2 shadow-sm transition-all duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2"
+      style={{
+        borderColor: PINK,
+        background: checked ? "#FDF0F3" : "white",
+        outlineColor: PINK,
+      }}
     >
       <div
-        className="w-5.5 h-5.5 rounded-md flex items-center justify-center shrink-0 transition-colors duration-150 border-2"
+        className="w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-colors duration-150 border-2"
         style={
           checked
             ? { background: PINK, borderColor: PINK }
-            : { background: "white", borderColor: "#d1d5db" }
+            : { background: "white", borderColor: PINK }
         }
       >
-        {checked && <CheckIcon />}
+        {checked && <CheckIcon size={17} />}
       </div>
-      <p className="text-[14px] text-gray-800 leading-snug">{label}</p>
+
+      <p className="text-[14px] font-bold text-gray-900 leading-snug flex-1">
+        {label}
+      </p>
+
+      {required && !checked && (
+        <span
+          className="text-[11px] font-bold text-white px-2 py-0.5 rounded-sm shrink-0"
+          style={{ background: PINK }}
+        >
+          必須
+        </span>
+      )}
     </button>
   );
 }
 
 /* ── Card 1 — event info ──────────────────────────────────────
-   Artist, title, venue, date. Mirrors the "who/what/where/when"
-   block from the inspo image, split out from the pricing details. */
+   Artist, title, venue, date. */
 
 function EventInfoCard({ ticket }) {
   return (
@@ -133,8 +150,7 @@ function EventInfoCard({ ticket }) {
 }
 
 /* ── Card 2 — purchase details ────────────────────────────────
-   Price, seat type, sales cutoff, quantity — its own card, as in
-   the inspo image, rather than merged into the event card. */
+   Price, seat type, sales cutoff, quantity. */
 
 function PurchaseDetailsCard({ ticket }) {
   return (
@@ -182,18 +198,18 @@ function PurchaseDetailsCard({ ticket }) {
 
 /* ── Notices section ───────────────────────────────────────────
    注意事項 — centered header under a full-width rule, followed by
-   a plain left-aligned list, matching the inspo image. */
+   a plain left-aligned list. */
 
-   const NOTICES = [
-    "★公演当日にチケットを利用してご入場される方ご本人がチケットをご購入ください。",
-    "代理でチケットをご購入された場合でも、ご購入いただいたチケットはご同行者へ分配・譲渡することができます。",
-    "ご購入後のお客様都合によるキャンセル・返金はお受けできませんので、あらかじめご了承ください。",
-    "※お支払い方法はクレジットカードまたはPayPayをご利用いただけます。",
-    "※購入完了後、チケットは「マイイベント」のチケット一覧に表示されます。",
-    "複数枚ご購入の場合は、ご同行者へチケットを分配してください。",
-    "※チケットを受け取るご同行者も、AnyPASS（無料）のダウンロードおよび会員登録が必要です。",
-    "※リセールで購入したチケットは、指定されたリセール期間中に再度出品することができます。",
-  ];
+const NOTICES = [
+  "★公演当日にチケットを利用してご入場される方ご本人がチケットをご購入ください。",
+  "代理でチケットをご購入された場合でも、ご購入いただいたチケットはご同行者へ分配・譲渡することができます。",
+  "ご購入後のお客様都合によるキャンセル・返金はお受けできませんので、あらかじめご了承ください。",
+  "※お支払い方法はクレジットカードまたはPayPayをご利用いただけます。",
+  "※購入完了後、チケットは「マイイベント」のチケット一覧に表示されます。",
+  "複数枚ご購入の場合は、ご同行者へチケットを分配してください。",
+  "※チケットを受け取るご同行者も、AnyPASS（無料）のダウンロードおよび会員登録が必要です。",
+  "※リセールで購入したチケットは、指定されたリセール期間中に再度出品することができます。",
+];
 
 function NoticesSection() {
   return (
@@ -246,8 +262,7 @@ function Step1Content({ selectedTickets, agreedToTerms, onToggleTerms, agreedMin
         AnyPASS STORE利用規約 / 分割払い機能に関する利用規約 / AnyPASS MATCH利用規約
       </h1>
 
-      {/* Scrollable terms card — restyled to match the plain white
-          card look used above (no more colored body text). */}
+      {/* Scrollable terms card */}
       <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 mb-4 max-h-50 overflow-y-auto">
         <p className="text-[13px] font-semibold mb-3 leading-snug" style={{ color: PINK }}>
           【AnyPASS STORE個別利用規約】
@@ -260,15 +275,13 @@ function Step1Content({ selectedTickets, agreedToTerms, onToggleTerms, agreedMin
         </p>
       </div>
 
-      {/* Agree checkbox — now inside its own card, consistent with
-          the rest of the page */}
-      <div className="bg-white rounded-xl border border-gray-200 px-4 py-3 mb-5">
-        <CheckRow
-          label="上記の個別利用規約に同意します。"
-          checked={agreedToTerms}
-          onToggle={onToggleTerms}
-        />
-      </div>
+      {/* Agree checkbox */}
+      <CheckRow
+        label="上記の個別利用規約に同意します。"
+        checked={agreedToTerms}
+        onToggle={onToggleTerms}
+        required
+      />
 
       {/* Minors section */}
       <h2 className="text-[15px] font-bold text-gray-900 text-center mb-4">
@@ -279,14 +292,13 @@ function Step1Content({ selectedTickets, agreedToTerms, onToggleTerms, agreedMin
         未成年者がチケットを購入する場合、保護者の同意を得ているものとみなします。チケット購入後に保護者の同意が得られていなかったことが判明した場合でも、キャンセルおよび返金はできません。
       </p>
 
-      {/* Consent checkbox — restyled to match */}
-      <div className="bg-white rounded-xl border border-gray-200 px-4 py-3 mb-5">
-        <CheckRow
-          label="未成年者による購入に同意します。"
-          checked={agreedMinors}
-          onToggle={onToggleMinors}
-        />
-      </div>
+      {/* Consent checkbox */}
+      <CheckRow
+        label="未成年者による購入に同意します。"
+        checked={agreedMinors}
+        onToggle={onToggleMinors}
+        required
+      />
     </>
   );
 }
@@ -323,7 +335,7 @@ function CtaBar({ canProceed, selectedTickets, maxWidthClass = "" }) {
         )}
 
         <p className="text-[11px] text-gray-500 text-center leading-relaxed">
-           15分以内にお手続きを完了してください。15分を超えた場合、申し込みがキャンセルされる場合があります。**ご購入いただくチケットは連続した座席となりますので、あらかじめご了承ください。
+          15分以内にお手続きを完了してください。15分を超えた場合、申し込みがキャンセルされる場合があります。**ご購入いただくチケットは連続した座席となりますので、あらかじめご了承ください。
         </p>
       </div>
     </div>
