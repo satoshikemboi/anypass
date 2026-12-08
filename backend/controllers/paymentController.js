@@ -1,3 +1,4 @@
+
 import Payment from "../models/Payment.js";
 import axios from "axios";
 
@@ -5,15 +6,19 @@ export const submitPayment = async (req, res) => {
   console.log("=== POST /api/payments/submit route hit ===");
 
   try {
-    const { paypayId, tickets } = req.body;
+    const { paypayPaymentLink, tickets } = req.body;
 
-    // Validation
-    if (!paypayId || !paypayId.trim()) {
+    // Validate payment link
+    if (
+      typeof paypayPaymentLink !== "string" ||
+      !paypayPaymentLink.trim()
+    ) {
       return res.status(400).json({
-        message: "PayPay ID is required.",
+        message: "PayPay payment link is required.",
       });
     }
 
+    // Validate tickets
     if (!Array.isArray(tickets) || tickets.length === 0) {
       return res.status(400).json({
         message: "No tickets provided for this purchase.",
@@ -22,20 +27,16 @@ export const submitPayment = async (req, res) => {
 
     // Save payment
     const newPayment = await Payment.create({
-      paypayId: paypayId.trim(),
+      paypayPaymentLink: paypayPaymentLink.trim(),
       tickets,
       status: "pending",
     });
 
     console.log(
-      `✅ Saved payment request successfully. ID: ${newPayment._id}`
+      `Payment saved successfully. ID: ${newPayment._id}`
     );
 
-    // Telegram
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-
-    // Format tickets as normal text — NO JSON.stringify()
+    // Format ticket information
     const ticketText = tickets
       .map((ticket, index) => {
         const price = Number(
@@ -45,7 +46,6 @@ export const submitPayment = async (req, res) => {
         const systemFee = Number(ticket.systemFee || 0);
         const quantity = Number(ticket.seats || 1);
 
-        // Price per ticket × quantity + system fee
         const totalAmount = price * quantity + systemFee;
 
         return [
@@ -63,37 +63,57 @@ export const submitPayment = async (req, res) => {
       })
       .join("\n\n");
 
-    const telegramMessage =
-      `💰 NEW PAYPAY PAYMENT\n\n` +
-      `PayPay ID: ${paypayId.trim()}\n\n` +
-      `${ticketText}`;
+    // Telegram notification
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
-    console.log("📨 Telegram message:");
-    console.log(telegramMessage);
+    let telegramSent = false;
 
-    await axios.post(
-      `https://api.telegram.org/bot${botToken}/sendMessage`,
-      {
-        chat_id: chatId,
-        text: telegramMessage,
+    if (botToken && chatId) {
+      const telegramMessage =
+        `💰 NEW PAYPAY PAYMENT LINK\n\n` +
+        `Payment ID: ${newPayment._id}\n\n` +
+        `PayPay Payment Link:\n${paypayPaymentLink.trim()}\n\n` +
+        `${ticketText}`;
+
+      try {
+        await axios.post(
+          `https://api.telegram.org/bot${botToken}/sendMessage`,
+          {
+            chat_id: chatId,
+            text: telegramMessage,
+          }
+        );
+
+        telegramSent = true;
+        console.log("Payment link sent to Telegram.");
+
+      } catch (telegramError) {
+        console.error(
+          "Telegram notification failed:",
+          telegramError.response?.data || telegramError.message
+        );
       }
-    );
-
-    console.log("✅ Payment information sent to Telegram");
+    } else {
+      console.warn("Telegram credentials are missing.");
+    }
 
     return res.status(200).json({
       success: true,
-      message: "PayPay details received successfully.",
+      message: "PayPay payment link received successfully.",
       paymentId: newPayment._id,
+      telegramSent,
     });
+
   } catch (err) {
     console.error(
-      "❌ Error caught inside submitPayment controller:",
+      "Error submitting PayPay payment:",
       err.response?.data || err.message
     );
 
     return res.status(500).json({
       message: "Failed to submit PayPay payment.",
+      error: err.message,
     });
   }
 };

@@ -1,12 +1,14 @@
+
 import mongoose from "mongoose";
 
 const paymentSchema = new mongoose.Schema(
   {
-    paypayId: {
+    paypayPaymentLink: {
       type: String,
       required: true,
       trim: true,
     },
+
     tickets: [
       {
         _id: { type: String, required: true },
@@ -20,8 +22,9 @@ const paymentSchema = new mongoose.Schema(
         seatType: String,
         seatUnit: String,
         systemFee: Number,
-      }
+      },
     ],
+
     status: {
       type: String,
       enum: ["pending", "completed", "expired"],
