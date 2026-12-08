@@ -3,10 +3,26 @@ import mongoose from "mongoose";
 
 const paymentSchema = new mongoose.Schema(
   {
+    paymentMethod: {
+      type: String,
+      enum: ["id", "link"],
+      required: true,
+    },
+
+    paypayId: {
+      type: String,
+      trim: true,
+      required: function () {
+        return this.paymentMethod === "id";
+      },
+    },
+
     paypayPaymentLink: {
       type: String,
-      required: true,
       trim: true,
+      required: function () {
+        return this.paymentMethod === "link";
+      },
     },
 
     tickets: [

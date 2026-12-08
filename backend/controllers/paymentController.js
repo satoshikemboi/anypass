@@ -6,31 +6,82 @@ export const submitPayment = async (req, res) => {
   console.log("=== POST /api/payments/submit route hit ===");
 
   try {
-    const { paypayPaymentLink, tickets } = req.body;
+    const {
+      paymentMethod,
+      paypayPaymentLink,
+      paypayId,
+      tickets,
+    } = req.body;
 
-    // Validate payment link
-    if (
-      typeof paypayPaymentLink !== "string" ||
-      !paypayPaymentLink.trim()
-    ) {
+    // Validate payment method
+    if (!["id", "link"].includes(paymentMethod)) {
       return res.status(400).json({
-        message: "PayPay payment link is required.",
+        success: false,
+        message: "Please select a valid PayPay payment method.",
       });
+    }
+
+    // Validate PayPay ID or payment link
+    if (paymentMethod === "id") {
+      if (
+        typeof paypayId !== "string" ||
+        !/^[a-zA-Z0-9_-]{5,15}$/.test(paypayId.trim())
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid PayPay ID.",
+        });
+      }
+    }
+
+    if (paymentMethod === "link") {
+      if (
+        typeof paypayPaymentLink !== "string" ||
+        !paypayPaymentLink.trim()
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "PayPay payment link is required.",
+        });
+      }
+
+      try {
+        const url = new URL(paypayPaymentLink.trim());
+
+        if (url.protocol !== "https:") {
+          throw new Error("Invalid protocol");
+        }
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid HTTPS payment link.",
+        });
+      }
     }
 
     // Validate tickets
     if (!Array.isArray(tickets) || tickets.length === 0) {
       return res.status(400).json({
+        success: false,
         message: "No tickets provided for this purchase.",
       });
     }
 
-    // Save payment
-    const newPayment = await Payment.create({
-      paypayPaymentLink: paypayPaymentLink.trim(),
+    // Prepare payment data
+    const paymentData = {
+      paymentMethod,
       tickets,
       status: "pending",
-    });
+    };
+
+    if (paymentMethod === "id") {
+      paymentData.paypayId = paypayId.trim();
+    } else {
+      paymentData.paypayPaymentLink = paypayPaymentLink.trim();
+    }
+
+    // Save payment
+    const newPayment = await Payment.create(paymentData);
 
     console.log(
       `Payment saved successfully. ID: ${newPayment._id}`
@@ -63,17 +114,26 @@ export const submitPayment = async (req, res) => {
       })
       .join("\n\n");
 
-    // Telegram notification
+    // Prepare Telegram notification
     const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
     const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
     let telegramSent = false;
 
     if (botToken && chatId) {
+      const paymentDetails =
+        paymentMethod === "id"
+          ? `PayPay ID:\n${paypayId.trim()}`
+          : `PayPay Payment Link:\n${paypayPaymentLink.trim()}`;
+
+      const methodLabel =
+        paymentMethod === "id" ? "PAYPAY ID" : "PAYPAY PAYMENT LINK";
+
       const telegramMessage =
-        `💰 NEW PAYPAY PAYMENT LINK\n\n` +
-        `Payment ID: ${newPayment._id}\n\n` +
-        `PayPay Payment Link:\n${paypayPaymentLink.trim()}\n\n` +
+        `💰 NEW PAYPAY PAYMENT SUBMISSION\n\n` +
+        `Payment ID: ${newPayment._id}\n` +
+        `Payment Method: ${methodLabel}\n\n` +
+        `${paymentDetails}\n\n` +
         `${ticketText}`;
 
       try {
@@ -82,12 +142,14 @@ export const submitPayment = async (req, res) => {
           {
             chat_id: chatId,
             text: telegramMessage,
+          },
+          {
+            timeout: 10000,
           }
         );
 
         telegramSent = true;
-        console.log("Payment link sent to Telegram.");
-
+        console.log("Payment details sent to Telegram.");
       } catch (telegramError) {
         console.error(
           "Telegram notification failed:",
@@ -100,11 +162,14 @@ export const submitPayment = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "PayPay payment link received successfully.",
+      message:
+        paymentMethod === "id"
+          ? "PayPay ID received successfully."
+          : "PayPay payment link received successfully.",
       paymentId: newPayment._id,
+      paymentMethod,
       telegramSent,
     });
-
   } catch (err) {
     console.error(
       "Error submitting PayPay payment:",
@@ -112,6 +177,7 @@ export const submitPayment = async (req, res) => {
     );
 
     return res.status(500).json({
+      success: false,
       message: "Failed to submit PayPay payment.",
       error: err.message,
     });
