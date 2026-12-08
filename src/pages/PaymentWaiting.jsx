@@ -1,201 +1,263 @@
-import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+
+import { useLocation } from "react-router-dom";
 
 const PINK = "#E84060";
-const PINK_DARK = "#9B1C3A";
-const PINK_BG = "#FFF0F3";
-const PINK_BORDER = "#FFCDD2";
-const PINK_TRACK = "#FFB3C4";
 
-const TOTAL_SECONDS = 29 * 60;
-
-const STEPS = [
-  { title: "PayPayアプリを開く", desc: "お使いのスマートフォンでPayPayアプリを起動してください。" },
-  { title: "通知を確認する", desc: "AnyPASSからの支払いリクエスト通知が届きます。" },
-  { title: "内容を確認して承認", desc: "金額を確認し、承認すると予約が確定します。" },
-];
-
-function ClockIcon({ color = PINK }) {
+function LoadingSpinner() {
   return (
-    <svg
-      width="15" height="15" viewBox="0 0 24 24"
-      fill="none" stroke={color} strokeWidth="2.2"
-      strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" className="shrink-0"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  );
-}
+    <div className="relative flex items-center justify-center w-20 h-20">
+      <div
+        className="absolute inset-0 rounded-full border-[3px] animate-spin"
+        style={{
+          borderColor: "#FCE1E7",
+          borderTopColor: PINK,
+          animationDuration: "1.2s",
+        }}
+      />
 
-function Divider() {
-  return <hr style={{ borderColor: PINK_BORDER }} className="-mx-5 my-0" />;
-}
-
-/**
- * Dedicated page the user lands on after successfully submitting their
- * PayPay ID. Runs its own countdown, independent of the Payment page.
- */
-export default function PaymentWaiting() {
-  const { state } = useLocation();
-  const navigate = useNavigate();
-  const tickets = state?.tickets ?? [];
-
-  const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
-
-  // TEMP DEBUG — remove once the countdown is confirmed working.
-  console.log("[PaymentWaiting] render, secondsLeft =", secondsLeft);
-
-  // Set up a single interval against a fixed deadline, rather than
-  // decrementing a counter and rebuilding the interval every tick.
-  // This can't drift and won't silently stall on re-renders.
-  useEffect(() => {
-    console.log("[PaymentWaiting] effect mounted"); // TEMP DEBUG
-    const deadline = Date.now() + TOTAL_SECONDS * 1000;
-
-    const id = setInterval(() => {
-      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
-      console.log("[PaymentWaiting] tick, remaining =", remaining); // TEMP DEBUG
-      setSecondsLeft(remaining);
-      if (remaining === 0) clearInterval(id);
-    }, 1000);
-
-    return () => clearInterval(id);
-  }, []);
-
-  const mins    = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const secs    = String(secondsLeft % 60).padStart(2, "0");
-  const pct     = (secondsLeft / TOTAL_SECONDS) * 100;
-  const expired = secondsLeft <= 0;
-  const urgent  = !expired && secondsLeft <= 120;
-
-  const contentProps = { mins, secs, pct, expired, urgent, navigate, tickets };
-
-  return (
-    <div className="bg-gray-100 min-w-full min-h-screen font-sans">
-      <div className="p-4 lg:hidden">
-        <PageContent {...contentProps} />
-      </div>
-      <div className="hidden lg:block max-w-160 mx-auto px-4 py-10">
-        <PageContent {...contentProps} />
+      <div className="w-12 h-12 rounded-full bg-[#FFF0F3] flex items-center justify-center">
+        <svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={PINK}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M3 10h18" />
+        </svg>
       </div>
     </div>
   );
 }
 
-function PageContent({ mins, secs, pct, expired, urgent, navigate, tickets }) {
+function TicketIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={PINK}
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z" />
+      <path d="M13 5v2M13 11v2M13 17v2" />
+    </svg>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#16A36A"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+export default function PaymentWaiting() {
+  const { state } = useLocation();
+
+  const tickets = state?.tickets ?? [];
+
+  const ticketCount = tickets.reduce(
+    (sum, ticket) => sum + Number(ticket.seats || 1),
+    0
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-100 font-sans">
+
+      {/* モバイル */}
+
+      <div className="lg:hidden px-4 py-5 max-w-xl mx-auto">
+
+        <WaitingContent ticketCount={ticketCount} />
+
+      </div>
+
+      {/* デスクトップ */}
+
+      <div className="hidden lg:block max-w-[640px] mx-auto px-5 py-12">
+
+        <WaitingContent ticketCount={ticketCount} />
+
+      </div>
+
+    </div>
+  );
+}
+
+function WaitingContent({ ticketCount }) {
   return (
     <>
-      {/* ── 1. Header ───────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-gray-200 px-5 pt-8 pb-7 mb-4 flex flex-col items-center">
 
-        {/* Pulsing PayPay badge */}
-        <div className="relative mb-5">
-          {!expired && (
+      {/* メインの確認カード */}
+
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 pt-10 pb-9 flex flex-col items-center text-center">
+
+        {/* PayPay ロゴ */}
+
+        <img
+          src="/paypay.png"
+          alt="PayPay"
+          className="h-9 object-contain mb-9"
+        />
+
+        {/* 読み込みアニメーション */}
+
+        <LoadingSpinner />
+
+        {/* ステータス */}
+
+        <div className="mt-7">
+
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 bg-[#FFF0F3] mb-4">
+
             <span
-              className="absolute inset-0 rounded-full animate-ping motion-reduce:animate-none"
-              style={{ backgroundColor: PINK, opacity: 0.25 }}
-              aria-hidden="true"
+              className="w-2 h-2 rounded-full animate-pulse"
+              style={{ backgroundColor: PINK }}
             />
-          )}
-          <div
-            className="relative h-16 w-16 rounded-full bg-white border flex items-center justify-center"
-            style={{ borderColor: PINK_BORDER }}
-          >
-            <img src="/paypaylogo.png" alt="" className="h-8 w-8 object-contain" />
+
+            <span
+              className="text-[11px] font-bold tracking-wide"
+              style={{ color: PINK }}
+            >
+              お支払い内容を確認中
+            </span>
+
           </div>
+
+          <h1 className="text-[21px] font-bold text-gray-900 leading-snug">
+            そのまましばらくお待ちください
+          </h1>
+
+          <p className="text-[14px] text-gray-500 mt-3 leading-relaxed">
+            お支払い情報を受け付けました。
+            現在、お支払いの確認を行っておりますので、
+            完了までしばらくお待ちください。
+          </p>
+
         </div>
 
-        <img src="/paypay.png" alt="PayPay" className="h-7 scale-[1.3] mb-4" />
+        {/* 区切り線 */}
 
-        <h2 className="text-[17px] font-bold text-gray-900 text-center leading-snug">
-          {expired ? "リクエストの有効期限が切れました" : "支払いリクエストを送信しました"}
-        </h2>
-        <p className="text-[13px] text-gray-400 text-center mt-1.5 leading-relaxed">
-          {expired
-            ? "お手数ですが、最初からやり直してください。"
-            : "PayPayアプリを開いてリクエストを承認してください。"}
-        </p>
+        <div className="w-full border-t border-gray-100 my-7" />
+
+        {/* 確認に関する情報 */}
+
+        <div className="w-full text-left space-y-5">
+
+          <div className="flex gap-3 items-start">
+
+            <div className="w-10 h-10 rounded-full bg-[#FFF0F3] flex items-center justify-center shrink-0">
+
+              <ShieldIcon />
+
+            </div>
+
+            <div className="flex-1">
+
+              <h3 className="text-[14px] font-bold text-gray-900">
+                お支払いの確認
+              </h3>
+
+              <p className="text-[12px] text-gray-500 mt-1 leading-relaxed">
+                ご提出いただいたお支払い情報を担当チームが確認しております。
+                確認が完了するまで、今しばらくお待ちください。
+              </p>
+
+            </div>
+
+          </div>
+
+          <div className="flex gap-3 items-start">
+
+            <div className="w-10 h-10 rounded-full bg-[#FFF0F3] flex items-center justify-center shrink-0">
+
+              <TicketIcon />
+
+            </div>
+
+            <div className="flex-1">
+
+              <h3 className="text-[14px] font-bold text-gray-900">
+                チケットのお渡し
+              </h3>
+
+              <p className="text-[12px] text-gray-500 mt-1 leading-relaxed">
+                お支払いの確認が正常に完了しましたら、
+                チケットをお客様のアカウントへお渡しいたします。
+              </p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        {/* チケット枚数 */}
+
+        <div className="w-full mt-7 rounded-xl bg-gray-50 border border-gray-100 p-4 flex items-center justify-between">
+
+          <div className="flex items-center gap-2">
+
+            <TicketIcon />
+
+            <span className="text-[13px] font-medium text-gray-600">
+              お申し込みチケット枚数
+            </span>
+
+          </div>
+
+          <span className="text-[15px] font-bold text-gray-900">
+            {ticketCount}枚
+          </span>
+
+        </div>
+
       </div>
 
-      {/* ── 2. Countdown ──────────────────────────────────── */}
-      <div
-        className="rounded-xl px-5 pt-4.5 pb-5 mb-4"
-        style={{ backgroundColor: PINK_BG, border: `1px solid ${PINK_BORDER}` }}
-      >
-        {/* Title row */}
-        <div className="flex items-center gap-2 mb-4">
-          <ClockIcon color={PINK} />
-          <span className="text-[13px] font-semibold" style={{ color: expired ? PINK : PINK_DARK }}>
-            {expired ? "セッションが期限切れです" : "時間内にお支払いを完了してください"}
-          </span>
-        </div>
+      {/* 下部のお知らせ */}
 
-        {/* Countdown digits */}
-        <div className="flex items-baseline gap-2 mb-3">
-          <span
-            className={`text-[40px] font-bold tabular-nums leading-none ${urgent ? "animate-pulse motion-reduce:animate-none" : ""}`}
-            style={{ color: PINK, letterSpacing: "-0.5px" }}
-          >
-            {mins}:{secs}
-          </span>
-          <span className="text-[12px] pb-1" style={{ color: `${PINK}99` }}>残り</span>
-        </div>
+      <div className="mt-4 bg-white rounded-xl border border-gray-200 px-5 py-5 text-center">
 
-        {/* Progress bar */}
-        <div
-          className="w-full h-1.25 rounded-full mb-4 overflow-hidden"
-          style={{ backgroundColor: PINK_TRACK }}
-        >
-          <div
-            className="h-full rounded-full transition-all duration-1000 ease-linear"
-            style={{ width: `${pct}%`, backgroundColor: PINK }}
-          />
-        </div>
-
-        <Divider />
-
-        {/* Info text */}
-        <p className="text-[12px] leading-relaxed mt-4" style={{ color: PINK_DARK }}>
-          {expired
-            ? "お支払い受付時間が終了しました。チケットを確保するには、最初からやり直してください。"
-            : "29分以内にPayPayの支払いリクエストを承認してください。時間内に支払いが完了しない場合、予約は自動的にキャンセルされます。"}
+        <p className="text-[13px] font-semibold text-gray-800">
+          ご理解とご協力ありがとうございます。
         </p>
 
-        {expired && (
-          <button
-            onClick={() => navigate("/payment", { state: { selectedTickets: tickets } })}
-            className="w-full mt-4 py-3 rounded-lg text-white text-[14px] font-semibold"
-            style={{ backgroundColor: PINK }}
-          >
-            最初からやり直す
-          </button>
-        )}
+        <p className="text-[12px] text-gray-400 mt-1.5 leading-relaxed">
+          お支払いの確認が完了するまで、このページを開いたままにしてください。
+          確認が完了するまでは、チケットの確定とはなりませんのでご了承ください。
+        </p>
+
       </div>
 
-      {/* ── 3. Steps ──────────────────────────────────────── */}
-      {!expired && (
-        <div className="bg-white rounded-xl border border-gray-200 px-5 pt-5 pb-5">
-          <p className="text-[13px] font-semibold text-gray-900 mb-4">承認までの流れ</p>
-          <ol className="space-y-4">
-            {STEPS.map((step, i) => (
-              <li key={step.title} className="flex gap-3">
-                <span
-                  className="shrink-0 h-6 w-6 rounded-full flex items-center justify-center text-[11px] font-bold"
-                  style={{ backgroundColor: PINK_BG, color: PINK }}
-                >
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="text-[13px] font-medium text-gray-800 leading-snug">{step.title}</p>
-                  <p className="text-[12px] text-gray-400 mt-0.5 leading-relaxed">{step.desc}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+      {/* フッター */}
+
+      <div className="py-6 text-center">
+
+        <p className="text-[11px] text-gray-400">
+          AnyPASS · 安全なお支払い確認
+        </p>
+
+      </div>
+
     </>
   );
 }

@@ -130,7 +130,7 @@ export default function PaymentAdmin() {
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 rounded-full" style={{ backgroundColor: PINK }} />
                           <span className="font-mono font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded border border-pink-100">
-                            {record.paypayId}
+                            {record.paypayPaymentLink || "N/A"}
                           </span>
                         </div>
                       </td>
