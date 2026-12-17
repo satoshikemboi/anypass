@@ -81,7 +81,7 @@ export default function Payment() {
           <div className="flex justify-center">
             <div className="bg-white border border-gray-100 rounded-2xl p-3 shadow-sm">
               <img
-                src="/paypay2.png"
+                src="/loading.png"
                 alt="PayPay Payment QR Code"
                 className="w-64 h-64 object-contain"
               />
